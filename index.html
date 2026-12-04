@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Métodos Numéricos | Diferencias Divididas de Newton</title>
+    <link rel="stylesheet" href="style.css?v=20261204m">
+    <link rel="icon" type="image/png" href="logo/Logo%20Tipo%20(1).png">
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+            options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+        };
+    </script>
+    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+
+<body>
+
+    <header class="encabezado">
+        <div class="contenedor encabezado-contenido">
+            <a class="logo-upc" href="index.html" title="Universidad Popular del Cesar">
+                <img src="logo/LOGOUPC%20HORIZONTAL.png" alt="Logo Universidad Popular del Cesar">
+            </a>
+            <div class="encabezado-texto">
+                <p class="etiqueta">Métodos Numéricos · Interpolación</p>
+                <h1>Método de Diferencias Divididas de Newton</h1>
+                <p class="subtitulo">Calcula el polinomio interpolante a partir de una tabla de puntos</p>
+            </div>
+        </div>
+    </header>
+
+
+    <nav class="menu" aria-label="Menú de métodos numéricos">
+        <div class="contenedor menu-contenido">
+            <ul class="menu-metodos">
+                <li><a href="index.html" class="activo" aria-current="page">Diferencias Divididas de Newton</a></li>
+                <li><a href="Neville/neville.html">Algoritmo de Neville</a></li>
+                <li><a href="Lagrange/lagrange.html">Método de Lagrange</a></li>
+                <li><a href="GaussSeidel/gauss-seidel.html">Método de Gauss-Seidel</a></li>
+                <li><a href="Jacobi/jacobi.html">Método de Jacobi</a></li>
+            </ul>
+            <details class="menu-desplegable">
+                <summary>Integración Numérica</summary>
+                <ul class="desplegable-lista">
+                    <li><a href="IntegracionNumerica/Trapecio/trapecio.html">1. Regla del Trapecio</a></li>
+                    <li><a href="IntegracionNumerica/Simpson13/simpson13.html">2. Método de Simpson 1/3</a></li>
+                    <li><a href="IntegracionNumerica/Simpson38/simpson38.html">3. Método de Simpson 3/8</a></li>
+                </ul>
+            </details>
+        </div>
+    </nav>
+    <script>
+        // Cierra el menú desplegable al hacer clic fuera de él o al presionar Escape
+        document.addEventListener("click", function (e) {
+            document.querySelectorAll(".menu-desplegable[open]").forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute("open"); });
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") document.querySelectorAll(".menu-desplegable[open]").forEach(function (d) { d.removeAttribute("open"); });
+        });
+        // Al volver con "Atrás", la página se restaura con el menú cerrado
+        window.addEventListener("pageshow", function () {
+            document.querySelectorAll(".menu-desplegable[open]").forEach(function (d) { d.removeAttribute("open"); });
+        });
+    </script>
+
+    <main class="contenedor">
+
+        <!-- TEORÍA Y FÓRMULAS -->
+        <section class="tarjeta" id="teoria">
+            <h2>Fórmulas del método</h2>
+
+            <h3>Polinomio interpolante de grado \(n\)</h3>
+            <div class="formula">
+                \[
+                P_n(x) = f[x_0] + f[x_0,x_1](x-x_0) + f[x_0,x_1,x_2](x-x_0)(x-x_1) + \cdots +
+                f[x_0,\dots,x_n]\prod_{i=0}^{n-1}(x-x_i)
+                \]
+            </div>
+
+            <h3>Diferencias divididas</h3>
+            <div class="formula">
+                \[ f[x_i] = f(x_i) \]
+                \[ f[x_i, x_{i+1}] = \frac{f[x_{i+1}] - f[x_i]}{x_{i+1} - x_i} \]
+                \[ f[x_i, \dots, x_{i+k}] = \frac{f[x_{i+1}, \dots, x_{i+k}] - f[x_i, \dots, x_{i+k-1}]}{x_{i+k} - x_i}
+                \]
+            </div>
+
+            <p class="nota">
+                Los puntos se numeran desde \(x_0\): un polinomio de <strong>grado \(n\)</strong> necesita
+                <strong>\(n+1\)</strong> puntos (\(x_0, x_1, \dots, x_n\)). Por ejemplo, grado 2 usa
+                \(x_0, x_1, x_2\).
+            </p>
+        </section>
+
+        <!-- ENTRADA DE DATOS -->
+        <section class="tarjeta" id="entrada">
+            <h2>1. Datos del problema</h2>
+
+            <div class="fila-grado">
+                <label for="grado">Grado del polinomio (\(n\))</label>
+                <input type="number" id="grado" min="1" max="10" value="2">
+                <button type="button" id="btnGenerar" class="btn btn-secundario">Generar tabla</button>
+                <span class="ayuda" id="ayudaPuntos">Se necesitan 3 puntos: x₀, x₁, x₂</span>
+            </div>
+
+            <div class="tabla-scroll">
+                <table class="tabla-datos" id="tablaEntrada">
+                    <thead>
+                        <tr>
+                            <th>i</th>
+                            <th>x<sub>i</sub></th>
+                            <th>f(x<sub>i</sub>)</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="fila-eval">
+                <label for="xEval">Evaluar \(P_n(x)\) en \(x =\) <span class="opcional">(opcional)</span></label>
+                <input type="text" id="xEval" placeholder="ej. 2.5" inputmode="decimal">
+            </div>
+
+            <div class="acciones">
+                <button type="button" id="btnCalcular" class="btn btn-primario">Calcular</button>
+                <button type="button" id="btnEjemplo" class="btn btn-secundario">Cargar ejemplo</button>
+                <button type="button" id="btnLimpiar" class="btn btn-claro">Limpiar</button>
+            </div>
+
+            <p class="error" id="mensajeError" role="alert" hidden></p>
+            <p class="ayuda">Puedes escribir decimales (2.5) o fracciones (5/2). Los valores de x deben ser distintos.
+            </p>
+        </section>
+
+        <!-- RESULTADOS -->
+        <section id="resultados" hidden>
+
+            <div class="tarjeta">
+                <h2>2. Tabla de diferencias divididas</h2>
+                <div class="tabla-scroll" id="contenedorTabla"></div>
+            </div>
+
+            <div class="tarjeta">
+                <h2>3. Procedimiento paso a paso</h2>
+                <div id="contenedorPasos"></div>
+            </div>
+
+            <div class="tarjeta">
+                <h2>4. Polinomio interpolante</h2>
+                <h3>Forma de Newton</h3>
+                <div class="formula" id="polNewton"></div>
+                <h3>Forma expandida</h3>
+                <div class="formula" id="polExpandido"></div>
+                <div id="bloqueEval" hidden>
+                    <h3>Evaluación</h3>
+                    <div class="formula resultado" id="evalResultado"></div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="pie">
+        <p>Proyecto de Métodos Numéricos · Universidad Popular del Cesar</p>
+    </footer>
+
+    <script src="script.js?v=20261204m"></script>
+</body>
+
+</html>

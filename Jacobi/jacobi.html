@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Métodos Numéricos | Método de Jacobi</title>
+  <link rel="stylesheet" href="jacobi.css?v=20261204m">
+  <link rel="icon" type="image/png" href="../logo/Logo%20Tipo%20(1).png">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body>
+
+  <header class="encabezado">
+    <div class="contenedor encabezado-contenido">
+      <a class="logo-upc" href="../index.html" title="Universidad Popular del Cesar">
+        <img src="../logo/LOGOUPC%20HORIZONTAL.png" alt="Logo Universidad Popular del Cesar">
+      </a>
+      <div class="encabezado-texto">
+        <p class="etiqueta">Métodos Numéricos · Sistemas de ecuaciones lineales</p>
+        <h1>Método de Jacobi</h1>
+        <p class="subtitulo">Resuelve \(A\mathbf{x}=\mathbf{b}\) de forma iterativa a partir de una aproximación inicial</p>
+      </div>
+    </div>
+  </header>
+
+  <nav class="menu" aria-label="Menú de métodos numéricos">
+    <div class="contenedor menu-contenido">
+      <ul class="menu-metodos">
+        <li><a href="../index.html">Diferencias Divididas de Newton</a></li>
+        <li><a href="../Neville/neville.html">Algoritmo de Neville</a></li>
+        <li><a href="../Lagrange/lagrange.html">Método de Lagrange</a></li>
+        <li><a href="../GaussSeidel/gauss-seidel.html">Método de Gauss-Seidel</a></li>
+        <li><a href="../Jacobi/jacobi.html" class="activo" aria-current="page">Método de Jacobi</a></li>
+      </ul>
+      <details class="menu-desplegable">
+        <summary>Integración Numérica</summary>
+        <ul class="desplegable-lista">
+          <li><a href="../IntegracionNumerica/Trapecio/trapecio.html">1. Regla del Trapecio</a></li>
+          <li><a href="../IntegracionNumerica/Simpson13/simpson13.html">2. Método de Simpson 1/3</a></li>
+          <li><a href="../IntegracionNumerica/Simpson38/simpson38.html">3. Método de Simpson 3/8</a></li>
+        </ul>
+      </details>
+    </div>
+  </nav>
+  <script>
+    // Cierra el menú desplegable al hacer clic fuera de él o al presionar Escape
+    document.addEventListener("click", function (e) {
+      document.querySelectorAll(".menu-desplegable[open]").forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute("open"); });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") document.querySelectorAll(".menu-desplegable[open]").forEach(function (d) { d.removeAttribute("open"); });
+    });
+    // Al volver con "Atrás", la página se restaura con el menú cerrado
+    window.addEventListener("pageshow", function () {
+      document.querySelectorAll(".menu-desplegable[open]").forEach(function (d) { d.removeAttribute("open"); });
+    });
+  </script>
+
+  <main class="contenedor">
+
+    <!-- TEORÍA Y FÓRMULAS -->
+    <section class="tarjeta" id="teoria">
+      <h2>Fórmulas del método</h2>
+
+      <h3>Sistema de \(n\) ecuaciones con \(n\) incógnitas</h3>
+      <div class="formula">
+        \[ \sum_{j=1}^{n} a_{ij}\,x_j = b_i, \qquad i = 1, 2, \dots, n \]
+      </div>
+
+      <h3>Despeje de cada incógnita</h3>
+      <div class="formula">
+        \[ x_i = \frac{b_i - \displaystyle\sum_{\substack{j=1 \\ j \ne i}}^{n} a_{ij}\,x_j}{a_{ii}}, \qquad a_{ii} \ne 0 \]
+      </div>
+
+      <h3>Fórmula iterativa de Jacobi</h3>
+      <div class="formula">
+        \[ x_i^{(k+1)} = \frac{b_i - \displaystyle\sum_{\substack{j=1 \\ j \ne i}}^{n} a_{ij}\,x_j^{(k)}}{a_{ii}}, \qquad k = 0, 1, 2, \dots \]
+      </div>
+      <p class="ayuda">En Jacobi, <strong>todas</strong> las incógnitas de la iteración \(k+1\) se calculan usando únicamente los valores de la iteración \(k\).</p>
+
+      <h3>Criterio de parada</h3>
+      <div class="formula">
+        \[ E_i = \left| x_i^{(k+1)} - x_i^{(k)} \right| \quad (\text{error absoluto de } x_i) \]
+        \[ E_i = \left| \frac{x_i^{(k+1)} - x_i^{(k)}}{x_i^{(k+1)}} \right| \cdot 100\,\% \quad (\text{error relativo de } x_i) \]
+        \[ E_{\max} = \max\{E_1, E_2, \dots, E_n\} < \text{tol} \]
+      </div>
+      <p class="ayuda">Se calcula un error \(E_i\) por cada incógnita (con \(n=4\): \(E_1, E_2, E_3, E_4\)). El método se detiene cuando <strong>todos</strong> son menores que la tolerancia.</p>
+
+      <h3>Condición suficiente de convergencia</h3>
+      <div class="formula">
+        \[ |a_{ii}| > \sum_{\substack{j=1 \\ j \ne i}}^{n} |a_{ij}| \quad \text{para toda fila } i \qquad (\text{diagonal estrictamente dominante}) \]
+      </div>
+
+      <p class="nota">
+        En sistemas, las incógnitas se numeran desde \(x_1\): un sistema de <strong>\(n\)</strong> ecuaciones usa
+        \(x_1, x_2, \dots, x_n\). Por ejemplo, con \(n=3\) se calculan \(x_1, x_2, x_3\). Si la diagonal no es dominante,
+        el método puede converger o no; reordenar las ecuaciones suele ayudar.
+      </p>
+    </section>
+
+    <!-- ENTRADA DE DATOS -->
+    <section class="tarjeta" id="entrada">
+      <h2>1. Datos del problema</h2>
+
+      <div class="fila-grado">
+        <label for="tamano">Número de ecuaciones / incógnitas (\(n\))</label>
+        <input type="number" id="tamano" min="2" max="8" value="3">
+        <button type="button" id="btnGenerar" class="btn btn-secundario">Generar tabla</button>
+        <span class="ayuda" id="ayudaTamano">Sistema de 3×3: incógnitas x₁, x₂, x₃</span>
+      </div>
+
+      <h3>Matriz de coeficientes \(A\) y vector \(\mathbf{b}\)</h3>
+      <div class="tabla-scroll">
+        <table class="tabla-datos tabla-matriz" id="tablaMatriz">
+          <thead id="cabeceraMatriz"></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h3>Aproximación inicial \(\mathbf{x}^{(0)}\)</h3>
+      <div class="iniciales" id="valoresIniciales"></div>
+
+      <div class="fila-param">
+        <div class="campo">
+          <label for="tol">Tolerancia</label>
+          <input type="text" id="tol" value="0.0001" inputmode="decimal">
+        </div>
+        <div class="campo">
+          <label for="maxIter">Máx. iteraciones</label>
+          <input type="number" id="maxIter" min="1" max="500" value="50">
+        </div>
+        <div class="campo">
+          <label for="tipoError">Criterio de error</label>
+          <select id="tipoError">
+            <option value="abs">Absoluto</option>
+            <option value="rel">Relativo (%)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="acciones">
+        <button type="button" id="btnCalcular" class="btn btn-primario">Calcular</button>
+        <button type="button" id="btnEjemplo" class="btn btn-secundario">Cargar ejemplo</button>
+        <button type="button" id="btnLimpiar" class="btn btn-claro">Limpiar</button>
+      </div>
+
+      <p class="error" id="mensajeError" role="alert" hidden></p>
+      <p class="ayuda">Puedes escribir decimales (2.5) o fracciones (5/2). Los elementos de la diagonal \(a_{ii}\) no pueden ser 0. Con criterio relativo, la tolerancia se escribe en %.</p>
+    </section>
+
+    <!-- RESULTADOS -->
+    <section id="resultados" hidden>
+
+      <div class="tarjeta">
+        <h2>2. Sistema y convergencia</h2>
+        <div class="formula" id="sistemaTex"></div>
+        <h3>Dominancia diagonal por filas</h3>
+        <div class="tabla-scroll" id="tablaDominancia"></div>
+        <div id="mensajeDominancia"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>3. Despeje de las incógnitas</h2>
+        <div class="formula" id="despejeTex"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>4. Tabla de iteraciones</h2>
+        <div class="tabla-scroll" id="tablaIteraciones"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>5. Detalle de una iteración</h2>
+        <div class="fila-select">
+          <label for="selIter">Ver el cálculo de la iteración</label>
+          <select id="selIter"></select>
+        </div>
+        <div id="detalleIter"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>6. Solución</h2>
+        <div id="solucionEstado"></div>
+        <div class="formula resultado" id="solucionTex"></div>
+      </div>
+
+      <div class="tarjeta" id="comprobacion">
+        <h2>7. Comprobación del resultado</h2>
+
+        <h3>¿Cómo se comprueba?</h3>
+        <ol class="explicacion">
+          <li>
+            <strong>Sustituir en las ecuaciones:</strong> se reemplaza la solución aproximada en cada ecuación original.
+            El lado izquierdo \(\sum a_{ij}x_j\) debe ser casi igual a \(b_i\); la diferencia
+            \(r_i = b_i - \sum a_{ij}x_j\) (residuo) debe ser muy pequeña.
+          </li>
+          <li>
+            <strong>Comparar con la solución exacta:</strong> si \(A\) no es singular, el sistema tiene una única solución.
+            Se calcula con eliminación de Gauss con pivoteo parcial y se compara con la de Jacobi.
+          </li>
+          <li>
+            Como Jacobi se detiene al cumplir la tolerancia, la diferencia con la solución exacta debe ser del orden
+            de la tolerancia (o algo mayor si la convergencia es lenta).
+          </li>
+        </ol>
+
+        <h3>Prueba 1: sustitución en las ecuaciones</h3>
+        <div class="tabla-scroll" id="pruebaResiduo"></div>
+
+        <h3>Prueba 2: comparación con la solución exacta (Gauss)</h3>
+        <div class="tabla-scroll" id="pruebaExacta"></div>
+
+        <div id="veredicto" class="veredicto"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p>Proyecto de Métodos Numéricos · Universidad Popular del Cesar</p>
+  </footer>
+
+  <script src="script.js?v=20261204m"></script>
+</body>
+</html>

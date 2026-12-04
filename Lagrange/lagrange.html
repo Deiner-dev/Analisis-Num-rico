@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Métodos Numéricos | Interpolación de Lagrange</title>
+  <link rel="stylesheet" href="lagrange.css?v=20261204m">
+  <link rel="icon" type="image/png" href="../logo/Logo%20Tipo%20(1).png">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre'] }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body>
+
+  <header class="encabezado">
+    <div class="contenedor encabezado-contenido">
+      <a class="logo-upc" href="../index.html" title="Universidad Popular del Cesar">
+        <img src="../logo/LOGOUPC%20HORIZONTAL.png" alt="Logo Universidad Popular del Cesar">
+      </a>
+      <div class="encabezado-texto">
+        <p class="etiqueta">Métodos Numéricos · Interpolación</p>
+        <h1>Método de Lagrange</h1>
+        <p class="subtitulo">Construye el polinomio interpolante con los polinomios base de Lagrange</p>
+      </div>
+    </div>
+  </header>
+
+  <nav class="menu" aria-label="Menú de métodos numéricos">
+    <div class="contenedor menu-contenido">
+      <ul class="menu-metodos">
+        <li><a href="../index.html">Diferencias Divididas de Newton</a></li>
+        <li><a href="../Neville/neville.html">Algoritmo de Neville</a></li>
+        <li><a href="../Lagrange/lagrange.html" class="activo" aria-current="page">Método de Lagrange</a></li>
+        <li><a href="../GaussSeidel/gauss-seidel.html">Método de Gauss-Seidel</a></li>
+        <li><a href="../Jacobi/jacobi.html">Método de Jacobi</a></li>
+      </ul>
+      <details class="menu-desplegable">
+        <summary>Integración Numérica</summary>
+        <ul class="desplegable-lista">
+          <li><a href="../IntegracionNumerica/Trapecio/trapecio.html">1. Regla del Trapecio</a></li>
+          <li><a href="../IntegracionNumerica/Simpson13/simpson13.html">2. Método de Simpson 1/3</a></li>
+          <li><a href="../IntegracionNumerica/Simpson38/simpson38.html">3. Método de Simpson 3/8</a></li>
+        </ul>
+      </details>
+    </div>
+  </nav>
+  <script>
+    // Cierra el menú desplegable al hacer clic fuera de él o al presionar Escape
+    document.addEventListener("click", function (e) {
+      document.querySelectorAll(".menu-desplegable[open]").forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute("open"); });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") document.querySelectorAll(".menu-desplegable[open]").forEach(function (d) { d.removeAttribute("open"); });
+    });
+    // Al volver con "Atrás", la página se restaura con el menú cerrado
+    window.addEventListener("pageshow", function () {
+      document.querySelectorAll(".menu-desplegable[open]").forEach(function (d) { d.removeAttribute("open"); });
+    });
+  </script>
+
+  <main class="contenedor">
+
+    <!-- TEORÍA Y FÓRMULAS -->
+    <section class="tarjeta" id="teoria">
+      <h2>Fórmulas del método</h2>
+
+      <h3>Polinomio interpolante de Lagrange de grado \(n\)</h3>
+      <div class="formula">
+        \[ P_n(x) = \sum_{i=0}^{n} f(x_i)\,L_i(x) = f(x_0)L_0(x) + f(x_1)L_1(x) + \cdots + f(x_n)L_n(x) \]
+      </div>
+
+      <h3>Polinomios base de Lagrange</h3>
+      <div class="formula">
+        \[ L_i(x) = \prod_{\substack{k=0 \\ k \ne i}}^{n} \frac{x - x_k}{x_i - x_k} = \frac{(x-x_0)\cdots(x-x_{i-1})(x-x_{i+1})\cdots(x-x_n)}{(x_i-x_0)\cdots(x_i-x_{i-1})(x_i-x_{i+1})\cdots(x_i-x_n)} \]
+      </div>
+
+      <p class="nota">
+        Cada \(L_i(x)\) vale <strong>1</strong> en \(x_i\) y <strong>0</strong> en todos los demás nodos
+        (\(L_i(x_j)=\delta_{ij}\)). Por eso \(P_n(x_j)=f(x_j)\).
+        Un polinomio de <strong>grado \(n\)</strong> necesita <strong>\(n+1\)</strong> puntos
+        \(x_0, x_1, \dots, x_n\). Por ejemplo, grado 2 usa \(x_0, x_1, x_2\).
+      </p>
+    </section>
+
+    <!-- ENTRADA DE DATOS -->
+    <section class="tarjeta" id="entrada">
+      <h2>1. Datos del problema</h2>
+
+      <div class="fila-grado">
+        <label for="grado">Grado del polinomio (\(n\))</label>
+        <input type="number" id="grado" min="1" max="10" value="2">
+        <button type="button" id="btnGenerar" class="btn btn-secundario">Generar tabla</button>
+        <span class="ayuda" id="ayudaPuntos">Se necesitan 3 puntos: x₀, x₁, x₂</span>
+      </div>
+
+      <div class="tabla-scroll">
+        <table class="tabla-datos" id="tablaEntrada">
+          <thead>
+            <tr><th>i</th><th>x<sub>i</sub></th><th>f(x<sub>i</sub>)</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="fila-eval">
+        <label for="xEval">Evaluar \(P_n(x)\) en \(x =\) <span class="opcional">(opcional)</span></label>
+        <input type="text" id="xEval" placeholder="ej. 3" inputmode="decimal">
+      </div>
+
+      <div class="acciones">
+        <button type="button" id="btnCalcular" class="btn btn-primario">Calcular</button>
+        <button type="button" id="btnEjemplo" class="btn btn-secundario">Cargar ejemplo</button>
+        <button type="button" id="btnLimpiar" class="btn btn-claro">Limpiar</button>
+      </div>
+
+      <p class="error" id="mensajeError" role="alert" hidden></p>
+      <p class="ayuda">Puedes escribir decimales (2.5) o fracciones (5/2). Los valores de x deben ser distintos.</p>
+    </section>
+
+    <!-- RESULTADOS -->
+    <section id="resultados" hidden>
+
+      <div class="tarjeta">
+        <h2>2. Polinomios base \(L_i(x)\)</h2>
+        <div id="contenedorBases"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h2>3. Polinomio interpolante</h2>
+        <h3>Forma de Lagrange</h3>
+        <div class="formula" id="polLagrange"></div>
+        <h3>Forma expandida</h3>
+        <div class="formula" id="polExpandido"></div>
+        <div id="bloqueEval" hidden>
+          <h3>Evaluación</h3>
+          <div class="formula" id="evalPasos"></div>
+          <div class="formula resultado" id="evalResultado"></div>
+        </div>
+      </div>
+
+      <div class="tarjeta" id="comprobacion">
+        <h2>4. Comprobación del resultado</h2>
+
+        <h3>¿Cómo se comprueba?</h3>
+        <ol class="explicacion">
+          <li>
+            <strong>Propiedad de los polinomios base:</strong> \(L_i(x_j)=1\) si \(i=j\) y \(0\) si \(i\ne j\).
+            La tabla de valores debe ser la matriz identidad.
+          </li>
+          <li>
+            <strong>Partición de la unidad:</strong> la suma \(\sum L_i(x)\) debe dar exactamente 1 para cualquier \(x\)
+            (es la interpolación de la función constante \(f=1\)).
+          </li>
+          <li>
+            <strong>El polinomio pasa por los puntos:</strong> evaluando la forma expandida en cada nodo debe
+            obtenerse \(f(x_m)\). Esto confirma además que la expansión algebraica está bien hecha.
+          </li>
+          <li>
+            <strong>Unicidad:</strong> existe un solo polinomio de grado \(\le n\) que pasa por \(n+1\) puntos, así que
+            Newton (diferencias divididas) y Neville deben dar el mismo valor en \(x\).
+          </li>
+        </ol>
+
+        <h3>Prueba 1: \(L_i(x_j)\) debe ser la matriz identidad</h3>
+        <div class="tabla-scroll" id="pruebaBases"></div>
+
+        <h3>Prueba 2: suma de los polinomios base</h3>
+        <div class="formula" id="pruebaSuma"></div>
+
+        <h3>Prueba 3: el polinomio expandido pasa por los nodos</h3>
+        <div class="tabla-scroll" id="pruebaNodos"></div>
+
+        <h3>Prueba 4: comparación con otros métodos</h3>
+        <div class="tabla-scroll" id="pruebaMetodos"></div>
+
+        <div id="veredicto" class="veredicto"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p>Proyecto de Métodos Numéricos · Universidad Popular del Cesar</p>
+  </footer>
+
+  <script src="script.js?v=20261204m"></script>
+</body>
+</html>

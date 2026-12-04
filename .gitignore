@@ -1,0 +1,8 @@
+# Copias de respaldo comprimidas
+*.rar
+*.zip
+
+# Archivos del sistema
+Thumbs.db
+desktop.ini
+.DS_Store
